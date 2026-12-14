@@ -398,7 +398,11 @@ func updateASXSAccountSharedMemberBalance(ctx context.Context, cfg *operation_se
 			return 0, true, err
 		}
 		managed := resolveChannelBudgetGuardChannels(cfg, []*model.Channel{source})
-		if len(managed) != 1 || !strings.EqualFold(strings.TrimSpace(managed[0].config.Source), "asxs_account") {
+		// The pool source drives the refresh itself; either ASXS source works.
+		// Requiring asxs_account only made manual refresh fail with the upstream
+		// 404 from the generic OpenAI billing endpoint when the source channel was
+		// configured as asxs_usage.
+		if len(managed) != 1 || !isASXSChannelBudgetGuardItem(managed[0]) {
 			continue
 		}
 		if _, _, err := UpdateChannelBudgetGuardBalance(ctx, source); err != nil {
